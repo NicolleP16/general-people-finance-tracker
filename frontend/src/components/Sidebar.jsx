@@ -1,4 +1,5 @@
 import { Link, useInRouterContext } from 'react-router-dom';
+import { APP_VERSION } from '../config/version';
 import {
   TrendingUp,
   LayoutDashboard,
@@ -138,6 +139,13 @@ export default function Sidebar({ isOpen, onClose, activeItem = 'Movimientos' })
             </div>
             <ChevronDown size={15} className="ml-auto text-muted-foreground" />
           </div>
+
+          <p
+            data-testid="app-version"
+            className="px-1 text-[0.65rem] font-medium text-muted-foreground"
+          >
+            Versión {APP_VERSION}
+          </p>
         </div>
       </aside>
     </>
