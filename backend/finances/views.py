@@ -77,6 +77,16 @@ class CategoryViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
+    def destroy(self, request, *args, **kwargs):
+        category = self.get_object()
+        if category.is_in_use():
+            return Response(
+                {"error": "No puedes eliminar una categoría con movimientos asociados"},
+                status=status.HTTP_409_CONFLICT,
+            )
+        category.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class BudgetViewSet(viewsets.ModelViewSet):
     serializer_class = BudgetSerializer

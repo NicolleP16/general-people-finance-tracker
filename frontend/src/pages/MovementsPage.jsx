@@ -187,7 +187,7 @@ export default function MovementsPage() {
           savingsPct: nextSummary.savings?.pct_of_income ?? null,
         });
       }
-      if (nextCategories && nextCategories.length > 0) setCategories(nextCategories);
+      if (nextCategories) setCategories(nextCategories);
       if (nextFlow) setFlow(nextFlow);
     },
     []

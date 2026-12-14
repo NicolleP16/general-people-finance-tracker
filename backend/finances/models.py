@@ -20,6 +20,10 @@ class Category(models.Model):
     def __str__(self):
         return f"{self.name} ({self.type})"
 
+    def is_in_use(self):
+        """True si tiene transacciones o presupuestos asociados."""
+        return self.transactions.exists() or self.budgets.exists()
+
 
 class Transaction(models.Model):
     TYPE_CHOICES = (

@@ -3,10 +3,33 @@ from rest_framework import serializers
 from .models import Category, Transaction, Budget
 
 class CategorySerializer(serializers.ModelSerializer):
+    color = serializers.RegexField(
+        r'^#[0-9A-Fa-f]{6}$',
+        error_messages={'invalid': 'El color debe tener el formato #RRGGBB'},
+    )
+
     class Meta:
         model = Category
         fields = ('id', 'user', 'name', 'type', 'color', 'created_at')
         read_only_fields = ('id', 'user', 'created_at')
+
+    def validate(self, data):
+        # `user` es de solo lectura, así que DRF no valida unique_together por su cuenta.
+        name = data.get('name', getattr(self.instance, 'name', None))
+        category_type = data.get('type', getattr(self.instance, 'type', None))
+
+        repeated = Category.objects.filter(
+            user=self.context['request'].user, name__iexact=name, type=category_type
+        )
+        if self.instance:
+            repeated = repeated.exclude(pk=self.instance.pk)
+            if category_type != self.instance.type and self.instance.is_in_use():
+                raise serializers.ValidationError({
+                    'type': 'No puedes cambiar el tipo de una categoría con movimientos asociados'
+                })
+        if repeated.exists():
+            raise serializers.ValidationError({'name': 'La categoría ya existe'})
+        return data
 
 class TransactionSerializer(serializers.ModelSerializer):
     category_name = serializers.ReadOnlyField(source='category.name')

@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   ReceiptText,
   PiggyBank,
+  Tags,
   Target,
   Settings,
   ChevronDown,
@@ -38,6 +39,7 @@ export default function Sidebar({ isOpen, onClose, activeItem = 'Movimientos', r
     { name: 'Resumen', icon: LayoutDashboard, href: '/dashboard' },
     { name: 'Movimientos', icon: ReceiptText, href: '/movimientos' },
     { name: 'Presupuestos', icon: PiggyBank, href: '/presupuestos', badge: exceededBudgets },
+    { name: 'Categorías', icon: Tags, href: '/categorias' },
     { name: 'Metas', icon: Target },
   ];
 
