@@ -1,17 +1,20 @@
-version: '3.8'
-
 services:
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-1.0.0}
     container_name: finance_backend
     restart: unless-stopped
     ports:
       - "8000:8000"
-    # Carga las credenciales de Supabase desde backend/.env
+    # Carga las credenciales de Supabase desde la raíz o backend/.env si existen
     env_file:
-      - ./backend/.env
+      - path: ./.env
+        required: false
+      - path: ./backend/.env
+        required: false
     volumes:
       - ./backend:/app
     environment:
@@ -23,16 +26,14 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-1.0.0}
     container_name: finance_frontend
     restart: unless-stopped
     ports:
-      - "5173:5173"
-    volumes:
-      - ./frontend:/app
-      # Volumen anónimo para evitar que node_modules de Windows sobreescriba el del contenedor Linux
-      - /app/node_modules
+      - "80:80"
     environment:
-      - CHOKIDAR_USEPOLLING=true # Asegura detección de cambios en tiempo real en Windows
+      - BACKEND_URL=http://backend:8000
     depends_on:
       - backend
     networks:

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
+import { APP_VERSION } from '../config/version';
 import {
   AlertCircle,
   ArrowRight,
@@ -212,6 +213,13 @@ export default function AuthPage() {
             <ShieldCheck size={14} className="text-primary-dark" />
             <span>Tus datos financieros viajan encriptados de extremo a extremo</span>
           </div>
+
+          <p
+            data-testid="app-version"
+            className="mt-3 text-center text-[0.65rem] font-medium text-muted-foreground"
+          >
+            Versión {APP_VERSION}
+          </p>
         </div>
       </div>
     </div>
