@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Bell,
   CalendarDays,
+  Download,
   Edit2,
   Menu,
   PiggyBank,
@@ -19,10 +20,14 @@ import { getMonthlyFlow, getSummary } from '../services/dashboardService';
 import {
   createTransaction,
   deleteTransaction,
+  exportTransactions,
   getCategories,
   getTransactions,
   updateTransaction,
 } from '../services/transactionsService';
+import { getMonthOptions, getMonthRange } from '../utils/months';
+
+const MONTH_OPTIONS = getMonthOptions();
 
 const FALLBACK_TRANSACTIONS = [
   {
@@ -97,6 +102,21 @@ const getCurrentMonthLabel = () => {
   return (label.charAt(0).toUpperCase() + label.slice(1)).replace(' de ', ' ');
 };
 
+const buildFilters = (type, category, month) => ({
+  type,
+  category,
+  ...(month ? getMonthRange(month) : {}),
+});
+
+const downloadFile = ({ blob, filename }) => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+};
+
 const fetchMovementsData = async (filters) => {
   const now = new Date();
   const month = now.getMonth() + 1;
@@ -168,6 +188,7 @@ export default function MovementsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
+  const [filterMonth, setFilterMonth] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
 
   const applyData = useCallback(
@@ -177,7 +198,7 @@ export default function MovementsPage() {
       categories: nextCategories,
       flow: nextFlow,
     }) => {
-      if (nextTransactions && nextTransactions.length > 0) setTransactions(nextTransactions);
+      if (nextTransactions) setTransactions(nextTransactions);
       if (nextSummary) {
         setSummary({
           balance: Number(nextSummary.balance?.amount) || 0,
@@ -196,7 +217,7 @@ export default function MovementsPage() {
   useEffect(() => {
     let active = true;
 
-    fetchMovementsData({ type: filterType, category: filterCategory })
+    fetchMovementsData(buildFilters(filterType, filterCategory, filterMonth))
       .then((data) => {
         if (active) applyData(data);
       })
@@ -207,11 +228,13 @@ export default function MovementsPage() {
     return () => {
       active = false;
     };
-  }, [filterType, filterCategory, applyData]);
+  }, [filterType, filterCategory, filterMonth, applyData]);
 
   const loadData = async () => {
     try {
-      const data = await fetchMovementsData({ type: filterType, category: filterCategory });
+      const data = await fetchMovementsData(
+        buildFilters(filterType, filterCategory, filterMonth)
+      );
       applyData(data);
       setRefreshKey((current) => current + 1);
     } catch {
@@ -241,6 +264,18 @@ export default function MovementsPage() {
         setTransactions((current) => current.filter((transaction) => transaction.id !== id));
       }
       await loadData();
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      const file = await exportTransactions({
+        ...buildFilters(filterType, filterCategory, filterMonth),
+        search: searchTerm.trim(),
+      });
+      downloadFile(file);
+    } catch {
+      alert('No se pudo exportar. Inténtalo de nuevo.');
     }
   };
 
@@ -387,7 +422,7 @@ export default function MovementsPage() {
                   />
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <select
                     value={filterType}
                     onChange={(event) => setFilterType(event.target.value)}
@@ -410,6 +445,29 @@ export default function MovementsPage() {
                       </option>
                     ))}
                   </select>
+
+                  <select
+                    aria-label="Filtrar por mes"
+                    value={filterMonth}
+                    onChange={(event) => setFilterMonth(event.target.value)}
+                    className="flex-1 cursor-pointer rounded-[0.4rem] border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-primary-dark focus:outline-none sm:flex-initial"
+                  >
+                    <option value="">Todos los meses</option>
+                    {MONTH_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={handleExport}
+                    className="inline-flex items-center gap-1.5 rounded-[0.4rem] border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-primary-dark transition hover:bg-secondary"
+                  >
+                    <Download size={14} />
+                    Exportar
+                  </button>
                 </div>
               </div>
             </div>

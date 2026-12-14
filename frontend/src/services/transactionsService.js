@@ -23,6 +23,16 @@ export const createTransaction = async (data) => {
   return res.data;
 };
 
+/** Descarga en CSV las transacciones que cumplen los filtros. */
+export const exportTransactions = async (filters = {}) => {
+  const res = await api.get('/finances/transactions/export/', {
+    params: cleanFilters(filters),
+    responseType: 'blob',
+  });
+  const filename = /filename="([^"]+)"/.exec(res.headers?.['content-disposition'] ?? '')?.[1];
+  return { blob: res.data, filename: filename ?? 'movimientos.csv' };
+};
+
 export const updateTransaction = async (id, data) => {
   const safeId = parseId(id, 'transacción');
   const res = await api.patch(`/finances/transactions/${safeId}/`, data);

@@ -6,6 +6,7 @@ import { getMonthlyFlow, getSummary } from '../services/dashboardService';
 import {
   createTransaction,
   deleteTransaction,
+  exportTransactions,
   getCategories,
   getTransactions,
   updateTransaction,
@@ -17,6 +18,7 @@ vi.mock('../services/transactionsService', () => ({
   updateTransaction: vi.fn(),
   deleteTransaction: vi.fn(),
   getCategories: vi.fn(),
+  exportTransactions: vi.fn(),
 }));
 
 vi.mock('../services/budgetsService', () => ({
@@ -145,6 +147,55 @@ describe('MovementsPage (flujo completo)', () => {
       expect(deleteTransaction).toHaveBeenCalledWith(1);
     });
     confirmSpy.mockRestore();
+  });
+
+  it('deja la lista vacía cuando ningún movimiento cumple los filtros', async () => {
+    renderMovements();
+    await screen.findByText('Compra semanal');
+
+    getTransactions.mockResolvedValue([]);
+    fireEvent.change(screen.getByLabelText('Filtrar por mes'), {
+      target: { value: screen.getByLabelText('Filtrar por mes').options[2].value },
+    });
+
+    await screen.findByText('No hay movimientos para estos filtros');
+    expect(screen.queryByText('Compra semanal')).not.toBeInTheDocument();
+  });
+
+  it('exporta a CSV con los filtros aplicados y avisa si falla', async () => {
+    const createObjectURL = vi.fn(() => 'blob:csv');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    const blob = new Blob(['fecha']);
+    exportTransactions.mockResolvedValueOnce({ blob, filename: 'movimientos_2026-10.csv' });
+
+    renderMovements();
+    await screen.findByText('Compra semanal');
+
+    const month = screen.getByLabelText('Filtrar por mes').options[1].value;
+    fireEvent.change(screen.getByLabelText('Filtrar por mes'), { target: { value: month } });
+    fireEvent.change(screen.getAllByRole('combobox')[1], { target: { value: '1' } });
+    fireEvent.change(screen.getByPlaceholderText('Buscar movimiento...'), {
+      target: { value: ' compra ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }));
+
+    await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(1));
+    expect(exportTransactions).toHaveBeenCalledWith(
+      expect.objectContaining({ category: '1', start_date: `${month}-01`, search: 'compra' })
+    );
+    expect(createObjectURL).toHaveBeenCalledWith(blob);
+    expect(clickSpy.mock.contexts[0].download).toBe('movimientos_2026-10.csv');
+
+    exportTransactions.mockRejectedValueOnce(new Error('Network error'));
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }));
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
+
+    clickSpy.mockRestore();
+    alertSpy.mockRestore();
+    vi.unstubAllGlobals();
   });
 
   it('muestra movimientos de respaldo si falla la conexión con el backend', async () => {
