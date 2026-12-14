@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import Sidebar from '../components/Sidebar';
@@ -54,5 +54,19 @@ describe('Sidebar y versión visible', () => {
 
     await waitFor(() => expect(getExceededBudgetsCount).toHaveBeenCalled());
     expect(screen.queryByTitle('Presupuestos superados este mes')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['responde', () => Promise.resolve(2)],
+    ['falla', () => Promise.reject(new Error('Network error'))],
+  ])('ignora los datos si la API %s después de cerrar el menú', async (_, answer) => {
+    const pending = answer();
+    getExceededBudgetsCount.mockReturnValueOnce(pending);
+
+    const { container, unmount } = render(<Sidebar isOpen onClose={() => {}} />);
+    unmount();
+    await act(() => pending.catch(() => {}));
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

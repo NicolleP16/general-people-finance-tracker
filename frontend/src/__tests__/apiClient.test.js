@@ -127,4 +127,44 @@ describe('Cliente Axios (/api/...)', () => {
     expect(localStorage.getItem('user')).toBeNull();
     expect(window.location.href).toBe('/login');
   });
+
+  it('devuelve el 401 sin refrescar cuando no hay refresh token', async () => {
+    api.defaults.adapter = vi.fn().mockRejectedValueOnce({
+      response: { status: 401 },
+      config: { url: '/finances/transactions/', headers: {} },
+    });
+    const postSpy = vi.spyOn(axios, 'post');
+
+    await expect(api.get('/finances/transactions/')).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+    expect(postSpy).not.toHaveBeenCalled();
+  });
+
+  it('reintenta aunque la petición original no tenga cabeceras', async () => {
+    localStorage.setItem('refresh_token', 'valid-refresh');
+    api.defaults.adapter = vi
+      .fn()
+      .mockRejectedValueOnce({ response: { status: 401 }, config: { url: '/auth/me/' } })
+      .mockImplementationOnce(async (config) => ({ data: 'ok', status: 200, headers: {}, config }));
+    vi.spyOn(axios, 'post').mockResolvedValueOnce({ data: { access: 'new-access-token' } });
+
+    await expect(api.get('/auth/me/')).resolves.toMatchObject({ data: 'ok' });
+    expect(api.defaults.adapter.mock.calls[1][0].headers.Authorization).toBe(
+      'Bearer new-access-token'
+    );
+  });
+
+  it('propaga los errores de red, que no traen respuesta ni configuración', async () => {
+    api.defaults.adapter = vi.fn().mockRejectedValueOnce(new Error('Network Error'));
+
+    await expect(api.get('/auth/me/')).rejects.toThrow('Network Error');
+  });
+
+  it('propaga un error ocurrido al preparar la petición', async () => {
+    const failing = api.interceptors.request.use(() => Promise.reject(new Error('Sin preparar')));
+
+    await expect(api.get('/auth/me/')).rejects.toThrow('Sin preparar');
+    api.interceptors.request.eject(failing);
+  });
 });

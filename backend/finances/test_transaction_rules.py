@@ -1,5 +1,5 @@
-"""HU-02 and HU-03: a transaction only uses its owner's categories, of its own type."""
-from datetime import date
+"""HU-02 and HU-03: the category, type and date rules of a transaction."""
+from datetime import date, timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -83,3 +83,16 @@ def test_changing_type_and_category_together_is_allowed(client, user, expense):
 
 def test_editing_other_fields_still_works(client, expense):
     assert client.patch(f'{URL}{expense.id}/', {'amount': '250'}).status_code == 200
+
+
+def test_rejects_a_future_date(client, expense):
+    tomorrow = date.today() + timedelta(days=1)
+
+    response = client.patch(f'{URL}{expense.id}/', {'transaction_date': tomorrow.isoformat()})
+
+    assert response.status_code == 400
+    assert response.data['transaction_date'] == ['Fecha no válida']
+
+
+def test_category_shows_its_name_and_type(expense):
+    assert str(expense.category) == 'Ocio (expense)'

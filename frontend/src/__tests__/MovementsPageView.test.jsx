@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MovementsPage from '../pages/MovementsPage';
@@ -205,5 +205,98 @@ describe('MovementsPage (flujo completo)', () => {
 
     await screen.findByText('Supermercado semanal');
     expect(screen.getByText('Nómina quincenal')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['el motivo que envía el servidor', { response: { data: { error: 'Monto no válido' } } }, 'Monto no válido'],
+    ['un mensaje general si no hay motivo', new Error('Network error'), 'Error al registrar movimiento'],
+  ])('al fallar el guardado muestra %s', async (_, error, message) => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    createTransaction.mockRejectedValueOnce(error);
+    renderMovements();
+    await screen.findByText('Compra semanal');
+
+    fireEvent.click(screen.getByRole('button', { name: /Añadir movimiento/i }));
+    fireEvent.change(screen.getByPlaceholderText('0.00'), { target: { value: '30000' } });
+    fireEvent.change(screen.getByLabelText('Categoría'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith(message));
+    alertSpy.mockRestore();
+  });
+
+  it('no elimina si se cancela la confirmación', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderMovements();
+    await screen.findByText('Compra semanal');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar Compra semanal' }));
+
+    expect(deleteTransaction).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
+
+  it('muestra los datos de respaldo si se pierde la conexión al eliminar', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderMovements();
+    await screen.findByText('Compra semanal');
+
+    deleteTransaction.mockRejectedValueOnce(new Error('Network error'));
+    getTransactions.mockRejectedValueOnce(new Error('Network error'));
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar Compra semanal' }));
+
+    await screen.findByText('Supermercado semanal');
+    confirmSpy.mockRestore();
+  });
+
+  it('abre y cierra el menú lateral', async () => {
+    const { container } = renderMovements();
+    await screen.findByText('Compra semanal');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
+    const backdrop = container.querySelector('.fixed.inset-0');
+    expect(backdrop).toBeInTheDocument();
+
+    fireEvent.click(backdrop);
+    expect(container.querySelector('.fixed.inset-0')).not.toBeInTheDocument();
+  });
+
+  it('usa valores seguros cuando la API responde con datos incompletos', async () => {
+    getTransactions.mockResolvedValue([
+      { id: 8, type: 'expense', amount: 'abc', category_name: 'Ocio', transaction_date: '2026-10-01' },
+      { id: 9, type: 'expense', amount: 10, description: 'Sin categoría', transaction_date: '2026-10-01' },
+    ]);
+    getSummary.mockResolvedValue({});
+    getMonthlyFlow.mockResolvedValue({ series: [] });
+    renderMovements();
+
+    await screen.findByRole('button', { name: 'Editar Ocio' });
+    expect(screen.getByRole('button', { name: 'Eliminar Ocio' })).toBeInTheDocument();
+    expect(screen.getByText('- $ 0')).toBeInTheDocument();
+    expect(screen.getByText('Sin ingresos este mes')).toBeInTheDocument();
+  });
+
+  it('conserva la pantalla si la API no devuelve contenido', async () => {
+    [getTransactions, getSummary, getCategories, getMonthlyFlow].forEach((service) =>
+      service.mockResolvedValue(null)
+    );
+    renderMovements();
+
+    await waitFor(() => expect(getMonthlyFlow).toHaveBeenCalled());
+    expect(await screen.findByText('No hay movimientos para estos filtros')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['responde', () => Promise.resolve(sampleTransactions)],
+    ['falla', () => Promise.reject(new Error('Network error'))],
+  ])('ignora los datos si la API %s después de salir de la página', async (_, answer) => {
+    const pending = answer();
+    getTransactions.mockReturnValueOnce(pending);
+
+    const { container, unmount } = renderMovements();
+    unmount();
+    await act(() => pending.catch(() => {}));
+
+    expect(container).toBeEmptyDOMElement();
   });
 });
