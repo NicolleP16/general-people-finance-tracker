@@ -245,7 +245,7 @@ describe('MovementsPage (flujo completo)', () => {
     getTransactions.mockRejectedValueOnce(new Error('Network error'));
     fireEvent.click(screen.getByRole('button', { name: 'Eliminar Compra semanal' }));
 
-    await screen.findByText('Supermercado semanal');
+    expect(await screen.findByText('Supermercado semanal')).toBeInTheDocument();
     confirmSpy.mockRestore();
   });
 
