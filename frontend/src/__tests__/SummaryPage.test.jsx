@@ -10,6 +10,10 @@ import {
   getSummary,
 } from '../services/dashboardService';
 
+vi.mock('../services/budgetsService', () => ({
+  getExceededBudgetsCount: vi.fn().mockResolvedValue(0),
+}));
+
 vi.mock('../services/dashboardService', () => ({
   getSummary: vi.fn(),
   getMonthlyFlow: vi.fn(),
@@ -291,7 +295,7 @@ describe('Resumen mensual', () => {
     expect(rows[0]).toHaveTextContent('76,1% utilizado');
     expect(rows[1]).toHaveTextContent('Ocio');
     expect(rows[1]).toHaveTextContent('110% utilizado');
-    expect(rows[1]).toHaveTextContent('Excedido');
+    expect(rows[1]).toHaveTextContent('Presupuesto superado');
   });
 
   it('renderiza los movimientos recientes con monto y signo', async () => {

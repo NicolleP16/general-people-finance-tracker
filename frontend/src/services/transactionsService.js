@@ -1,4 +1,5 @@
 import api from '../api/axios';
+import { parseId } from '../utils/api';
 
 const cleanFilters = (filters = {}) =>
   Object.fromEntries(
@@ -22,32 +23,25 @@ export const createTransaction = async (data) => {
   return res.data;
 };
 
-/**
- * Valida que el identificador de transacción sea un entero positivo para evitar path traversal.
- */
-const parseTransactionId = (id) => {
-  const normalized = String(id ?? '').trim();
-  if (!/^\d+$/.test(normalized)) {
-    throw new Error('ID de transacción inválido');
-  }
-
-  const numericId = Number.parseInt(normalized, 10);
-  if (!Number.isSafeInteger(numericId) || numericId <= 0) {
-    throw new Error('ID de transacción inválido');
-  }
-
-  return numericId;
+/** Descarga en CSV las transacciones que cumplen los filtros. */
+export const exportTransactions = async (filters = {}) => {
+  const res = await api.get('/finances/transactions/export/', {
+    params: cleanFilters(filters),
+    responseType: 'blob',
+  });
+  const filename = /filename="([^"]+)"/.exec(res.headers?.['content-disposition'] ?? '')?.[1];
+  return { blob: res.data, filename: filename ?? 'movimientos.csv' };
 };
 
 export const updateTransaction = async (id, data) => {
-  const safeId = parseTransactionId(id);
-  const res = await api.patch(`/finances/transactions/${encodeURIComponent(safeId)}/`, data);
+  const safeId = parseId(id, 'transacción');
+  const res = await api.patch(`/finances/transactions/${safeId}/`, data);
   return res.data;
 };
 
 export const deleteTransaction = async (id) => {
-  const safeId = parseTransactionId(id);
-  await api.delete(`/finances/transactions/${encodeURIComponent(safeId)}/`);
+  const safeId = parseId(id, 'transacción');
+  await api.delete(`/finances/transactions/${safeId}/`);
 };
 
 export const getCategories = async () => {

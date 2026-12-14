@@ -15,6 +15,7 @@ import {
   TrendingUp,
   WalletCards,
 } from 'lucide-react';
+import BudgetProgress from '../components/BudgetProgress';
 import MonthlyFlowChart from '../components/MonthlyFlowChart';
 import Sidebar from '../components/Sidebar';
 import { useAuth } from '../context/useAuth';
@@ -25,21 +26,13 @@ import {
   getRecentTransactions,
   getSummary,
 } from '../services/dashboardService';
-
-const MONTH_NAMES = [
-  'Enero',
-  'Febrero',
-  'Marzo',
-  'Abril',
-  'Mayo',
-  'Junio',
-  'Julio',
-  'Agosto',
-  'Septiembre',
-  'Octubre',
-  'Noviembre',
-  'Diciembre',
-];
+import { formatMoney, formatPercent, toAmount } from '../utils/format';
+import {
+  getCurrentMonthKey,
+  getMonthName,
+  getMonthOptions,
+  parseMonthKey,
+} from '../utils/months';
 
 const CATEGORY_PALETTE = [
   '#3F6B3A',
@@ -52,85 +45,14 @@ const CATEGORY_PALETTE = [
   '#8A7D5A',
 ];
 
-const BUDGET_STATUS = {
-  ok: {
-    bar: 'bg-positive',
-    badge: 'bg-positive/15 text-positive',
-    label: 'En orden',
-  },
-  warning: {
-    bar: 'bg-highlight',
-    badge: 'bg-highlight/20 text-accent-foreground',
-    label: 'Atención',
-  },
-  exceeded: {
-    bar: 'bg-expense',
-    badge: 'bg-expense/10 text-expense',
-    label: 'Excedido',
-  },
-};
-
-const moneyFormatter = new Intl.NumberFormat('es-CO', {
-  style: 'currency',
-  currency: 'COP',
-  maximumFractionDigits: 0,
-});
-
-const percentFormatter = new Intl.NumberFormat('es-CO', {
-  maximumFractionDigits: 1,
-});
-
 const englishNumberFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 });
 
-const formatMoney = (value) =>
-  moneyFormatter.format(toAmount(value)).replace(/\u00A0/g, ' ');
-
-const formatPercent = (value) => `${percentFormatter.format(toAmount(value))}%`;
-
-const toAmount = (value) => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : 0;
-};
-
-const formatMonthKey = (date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-
-const parseMonthKey = (monthKey) => {
-  const [year, month] = monthKey.split('-').map(Number);
-  return { year, month };
-};
-
-const getMonthLabel = (monthKey) => {
-  const { year, month } = parseMonthKey(monthKey);
-  return `${MONTH_NAMES[month - 1]} ${year}`;
-};
-
 const getComparisonLabel = (monthKey) => {
   const { year, month } = parseMonthKey(monthKey);
   const previous = new Date(year, month - 2, 1);
-  return `vs. ${MONTH_NAMES[previous.getMonth()].toLowerCase()}`;
-};
-
-const getCurrentMonthKey = () => formatMonthKey(new Date());
-
-const getMonthOptions = (selectedMonth) => {
-  const options = [];
-  const today = new Date();
-
-  for (let index = 0; index < 36; index += 1) {
-    const date = new Date(today.getFullYear(), today.getMonth() - index, 1);
-    const value = formatMonthKey(date);
-    options.push({ value, label: getMonthLabel(value) });
-  }
-
-  if (!options.some((option) => option.value === selectedMonth)) {
-    options.push({ value: selectedMonth, label: getMonthLabel(selectedMonth) });
-    options.sort((a, b) => b.value.localeCompare(a.value));
-  }
-
-  return options;
+  return `vs. ${getMonthName(previous.getMonth()).toLowerCase()}`;
 };
 
 const getTodayLabel = () => {
@@ -494,11 +416,20 @@ function BudgetStatus({ budgets }) {
       data-testid="budget-status"
       className="flex min-w-0 flex-col rounded-[0.45rem] border border-border bg-card p-5 shadow-[0_2px_8px_oklch(30%_0.02_120_/_0.035)]"
     >
-      <div>
-        <p className="text-[0.66rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">
-          Control mensual
-        </p>
-        <h2 className="mt-1 font-display text-base font-bold text-heading">Presupuestos</h2>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[0.66rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+            Control mensual
+          </p>
+          <h2 className="mt-1 font-display text-base font-bold text-heading">Presupuestos</h2>
+        </div>
+        <a
+          href="/presupuestos"
+          className="inline-flex items-center gap-1.5 text-[0.72rem] font-bold text-primary-dark transition hover:text-heading"
+        >
+          Administrar
+          <ArrowUpRight size={15} />
+        </a>
       </div>
 
       {items.length === 0 ? (
@@ -513,41 +444,9 @@ function BudgetStatus({ budgets }) {
         </div>
       ) : (
         <div className="mt-5 space-y-5" data-testid="budget-list">
-          {items.map((budget) => {
-            const status = BUDGET_STATUS[budget.status] || BUDGET_STATUS.ok;
-            const usedPercentage = toAmount(budget.used_pct);
-            const barWidth = Math.min(Math.max(usedPercentage, 0), 100);
-
-            return (
-              <div key={budget.category_id ?? budget.name} data-testid="budget-row">
-                <div className="flex items-end justify-between gap-3">
-                  <strong className="min-w-0 truncate text-[0.77rem] text-foreground">
-                    {budget.name}
-                  </strong>
-                  <span className="shrink-0 whitespace-nowrap text-[0.7rem] font-bold text-foreground">
-                    {formatMoney(budget.spent)}
-                    <small className="ml-1 font-normal text-muted-foreground">
-                      de {formatMoney(budget.limit)}
-                    </small>
-                  </span>
-                </div>
-                <div className="mt-1.5 h-[0.4rem] overflow-hidden rounded-full bg-muted">
-                  <span
-                    className={`block h-full rounded-full ${status.bar}`}
-                    style={{ width: `${barWidth}%` }}
-                  />
-                </div>
-                <div className="mt-1 flex items-center justify-between gap-2 text-[0.65rem]">
-                  <span className={`rounded-full px-1.5 py-px font-bold ${status.badge}`}>
-                    {status.label}
-                  </span>
-                  <span className="font-medium text-muted-foreground">
-                    {formatPercent(usedPercentage)} utilizado
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+          {items.map((budget) => (
+            <BudgetProgress key={budget.category_id ?? budget.name} budget={budget} />
+          ))}
         </div>
       )}
     </section>

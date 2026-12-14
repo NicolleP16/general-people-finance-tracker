@@ -4,6 +4,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import AuthPage from './pages/AuthPage';
+import BudgetsPage from './pages/BudgetsPage';
+import CategoriesPage from './pages/CategoriesPage';
 import SummaryPage from './pages/SummaryPage';
 
 function App() {
@@ -44,6 +46,23 @@ function App() {
             element={
               <ProtectedRoute>
                 <MovementsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/presupuestos"
+            element={
+              <ProtectedRoute>
+                <BudgetsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/categorias"
+            element={
+              <ProtectedRoute>
+                <CategoriesPage />
               </ProtectedRoute>
             }
           />

@@ -20,18 +20,7 @@ export default function TransactionModal({
 }) {
   const [formData, setFormData] = useState(() => buildFormData(initialData));
 
-  const defaultCategories = [
-    { id: 1, name: 'Alimentación', type: 'expense' },
-    { id: 2, name: 'Transporte', type: 'expense' },
-    { id: 3, name: 'Vivienda', type: 'expense' },
-    { id: 4, name: 'Ocio', type: 'expense' },
-    { id: 5, name: 'Salario', type: 'income' },
-    { id: 6, name: 'Inversiones', type: 'income' },
-  ];
-
   if (!isOpen) return null;
-
-  const categoryList = categories && categories.length > 0 ? categories : defaultCategories;
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -40,7 +29,7 @@ export default function TransactionModal({
     onClose();
   };
 
-  const filteredCategories = categoryList.filter((category) => category.type === formData.type);
+  const filteredCategories = categories.filter((category) => category.type === formData.type);
   const today = getTodayDate();
   const isSaveDisabled =
     !formData.category ||
@@ -124,6 +113,14 @@ export default function TransactionModal({
                 </option>
               ))}
             </select>
+            {filteredCategories.length === 0 && (
+              <p className="mt-1.5 text-[0.7rem] text-muted-foreground">
+                No tienes categorías de este tipo.{' '}
+                <a href="/categorias" className="font-bold text-primary-dark">
+                  Crear una
+                </a>
+              </p>
+            )}
           </div>
 
           <div>
