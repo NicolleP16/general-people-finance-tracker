@@ -5,7 +5,9 @@ from django.http import JsonResponse
 from django.urls import path, include
 from django.db.utils import OperationalError
 from django.db import connection
+from django.views.decorators.http import require_safe
 
+@require_safe
 def health_check(_request):
     """Devuelve un estado de salud del backend"""
     try:
