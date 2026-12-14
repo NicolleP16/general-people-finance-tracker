@@ -168,6 +168,7 @@ export default function MovementsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const applyData = useCallback(
     ({
@@ -212,6 +213,7 @@ export default function MovementsPage() {
     try {
       const data = await fetchMovementsData({ type: filterType, category: filterCategory });
       applyData(data);
+      setRefreshKey((current) => current + 1);
     } catch {
       setTransactions(FALLBACK_TRANSACTIONS);
     }
@@ -256,7 +258,11 @@ export default function MovementsPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+      <Sidebar
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+        refreshKey={refreshKey}
+      />
 
       <div className="min-h-screen lg:pl-60">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur md:px-8">

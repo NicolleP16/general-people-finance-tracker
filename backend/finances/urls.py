@@ -1,6 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import TransactionViewSet, CategoryViewSet
+from .views import BudgetViewSet, CategoryViewSet, TransactionViewSet
 from .dashboard_views import (
     SummaryView, MonthlyFlowView, BudgetStatusView, ExpensesByCategoryView,
 )
@@ -8,6 +8,7 @@ from .dashboard_views import (
 router = DefaultRouter()
 router.register(r'transactions', TransactionViewSet, basename='transaction')
 router.register(r'categories', CategoryViewSet, basename='category')
+router.register(r'budgets', BudgetViewSet, basename='budget')
 
 urlpatterns = [
     path('dashboard/summary/', SummaryView.as_view(), name='dashboard-summary'),

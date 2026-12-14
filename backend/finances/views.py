@@ -5,8 +5,8 @@ from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.exceptions import ValidationError
 from django.db.models import Sum
-from .models import Transaction, Category
-from .serializers import TransactionSerializer, CategorySerializer
+from .models import Budget, Category, Transaction
+from .serializers import BudgetSerializer, CategorySerializer, TransactionSerializer
 
 class TransactionPagination(PageNumberPagination):
     page_size = 20
@@ -73,6 +73,18 @@ class CategoryViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         return Category.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class BudgetViewSet(viewsets.ModelViewSet):
+    serializer_class = BudgetSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None
+
+    def get_queryset(self):
+        return Budget.objects.filter(user=self.request.user).select_related('category')
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)

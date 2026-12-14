@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react';
 import { Link, useInRouterContext } from 'react-router-dom';
 import { APP_VERSION } from '../config/version';
+import { getExceededBudgetsCount } from '../services/budgetsService';
 import {
   TrendingUp,
   LayoutDashboard,
@@ -11,12 +13,31 @@ import {
   X,
 } from 'lucide-react';
 
-export default function Sidebar({ isOpen, onClose, activeItem = 'Movimientos' }) {
+/** `refreshKey`: al cambiar, se vuelve a contar cuántos presupuestos están superados. */
+export default function Sidebar({ isOpen, onClose, activeItem = 'Movimientos', refreshKey = 0 }) {
   const hasRouter = useInRouterContext();
+  const [exceededBudgets, setExceededBudgets] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    getExceededBudgetsCount()
+      .then((count) => {
+        if (active) setExceededBudgets(count);
+      })
+      .catch(() => {
+        if (active) setExceededBudgets(0);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [refreshKey]);
+
   const menuItems = [
     { name: 'Resumen', icon: LayoutDashboard, href: '/dashboard' },
     { name: 'Movimientos', icon: ReceiptText, href: '/movimientos' },
-    { name: 'Presupuestos', icon: PiggyBank, badge: '2' },
+    { name: 'Presupuestos', icon: PiggyBank, href: '/presupuestos', badge: exceededBudgets },
     { name: 'Metas', icon: Target },
   ];
 
@@ -73,8 +94,11 @@ export default function Sidebar({ isOpen, onClose, activeItem = 'Movimientos' })
                     <Icon size={18} strokeWidth={isActive ? 2.2 : 1.8} />
                     <span>{item.name}</span>
                   </span>
-                  {item.badge && (
-                    <span className="rounded-full bg-expense px-1.5 py-px text-[0.65rem] font-bold text-primary-foreground">
+                  {item.badge > 0 && (
+                    <span
+                      title="Presupuestos superados este mes"
+                      className="rounded-full bg-expense px-1.5 py-px text-[0.65rem] font-bold text-primary-foreground"
+                    >
                       {item.badge}
                     </span>
                   )}

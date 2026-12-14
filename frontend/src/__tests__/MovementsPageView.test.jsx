@@ -19,6 +19,10 @@ vi.mock('../services/transactionsService', () => ({
   getCategories: vi.fn(),
 }));
 
+vi.mock('../services/budgetsService', () => ({
+  getExceededBudgetsCount: vi.fn().mockResolvedValue(0),
+}));
+
 vi.mock('../services/dashboardService', () => ({
   getSummary: vi.fn(),
   getMonthlyFlow: vi.fn(),

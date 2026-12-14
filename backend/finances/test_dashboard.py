@@ -132,7 +132,7 @@ def test_monthly_flow_rellena_meses_vacios_y_respeta_el_rango(user, cats):
 # ---------- presupuestos ----------
 
 @pytest.mark.parametrize('pct,expected', [
-    (0, 'ok'), (89.9, 'ok'), (90, 'warning'), (100, 'warning'), (100.1, 'exceeded'),
+    (0, 'ok'), (79.99, 'ok'), (80, 'warning'), (99.99, 'warning'), (100, 'exceeded'), (100.1, 'exceeded'),
 ])
 def test_budget_status_for_valores_limite(pct, expected):
     assert dashboard.budget_status_for(pct) == expected

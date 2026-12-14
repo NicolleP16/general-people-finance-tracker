@@ -1,8 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import Sidebar from '../components/Sidebar';
 import { APP_VERSION, formatAppVersion } from '../config/version';
+import { getExceededBudgetsCount } from '../services/budgetsService';
+
+vi.mock('../services/budgetsService', () => ({
+  getExceededBudgetsCount: vi.fn().mockResolvedValue(0),
+}));
 
 describe('Sidebar y versión visible', () => {
   it('normaliza correctamente el formato del número de versión', () => {
@@ -29,5 +34,25 @@ describe('Sidebar y versión visible', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar menú' }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('muestra cuántos presupuestos están superados y lo actualiza con refreshKey', async () => {
+    getExceededBudgetsCount.mockResolvedValueOnce(3);
+    const { rerender } = render(<Sidebar isOpen={true} onClose={() => {}} refreshKey={1} />);
+
+    expect(await screen.findByTitle('Presupuestos superados este mes')).toHaveTextContent('3');
+
+    rerender(<Sidebar isOpen={true} onClose={() => {}} refreshKey={2} />);
+    await waitFor(() => {
+      expect(screen.queryByTitle('Presupuestos superados este mes')).not.toBeInTheDocument();
+    });
+  });
+
+  it('no muestra el contador si la consulta falla', async () => {
+    getExceededBudgetsCount.mockRejectedValueOnce(new Error('Network error'));
+    render(<Sidebar isOpen={true} onClose={() => {}} />);
+
+    await waitFor(() => expect(getExceededBudgetsCount).toHaveBeenCalled());
+    expect(screen.queryByTitle('Presupuestos superados este mes')).not.toBeInTheDocument();
   });
 });

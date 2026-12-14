@@ -10,7 +10,8 @@ from django.db.models.functions import TruncMonth
 from finances.models import Budget, Transaction
 
 ZERO = Decimal('0')
-WARNING_THRESHOLD = 90  # % de uso a partir del cual el presupuesto está en alerta
+WARNING_THRESHOLD = 80  # % de uso a partir del cual el presupuesto está en alerta (HU-06)
+EXCEEDED_THRESHOLD = 100  # % de uso a partir del cual el presupuesto está superado (HU-06)
 
 
 def to_number(value):
@@ -114,7 +115,8 @@ def get_monthly_flow(user, month, year, months=6):
 
 
 def budget_status_for(used_pct):
-    if used_pct > 100:
+    """Recibe el porcentaje sin redondear: 99,99 % es aviso, no superado."""
+    if used_pct >= EXCEEDED_THRESHOLD:
         return 'exceeded'
     if used_pct >= WARNING_THRESHOLD:
         return 'warning'
@@ -134,13 +136,14 @@ def get_budget_status(user, month, year):
     result = []
     for budget in budgets:
         spent = spent_by_category.get(budget.category_id, ZERO)
-        used_pct = round(float(spent / budget.amount_limit * 100), 1) if budget.amount_limit else 0.0
+        used_pct = spent / budget.amount_limit * 100 if budget.amount_limit else ZERO
         result.append({
+            'id': budget.id,
             'category_id': budget.category_id,
             'name': budget.category.name,
             'spent': to_number(spent),
             'limit': to_number(budget.amount_limit),
-            'used_pct': used_pct,
+            'used_pct': round(float(used_pct), 1),
             'status': budget_status_for(used_pct),
         })
     return result
