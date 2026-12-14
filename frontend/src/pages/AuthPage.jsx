@@ -76,7 +76,7 @@ export default function AuthPage() {
           </div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-heading">Balance</h1>
           <p className="mt-1 text-xs font-medium text-muted-foreground">
-            Control simple, claro y sereno de tus finanzas
+            Tus finanzas claras y siempre actualizadas
           </p>
         </div>
 
