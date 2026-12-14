@@ -123,4 +123,22 @@ describe('AuthContext', () => {
     expect(localStorage.getItem('user')).toBeNull();
     expect(screen.getByTestId('user')).toHaveTextContent('anonymous');
   });
+
+  it.each([
+    ['responde', () => Promise.resolve({ id: 1, email: 'tarde@mail.com' })],
+    ['falla', () => Promise.reject(new Error('Network error'))],
+  ])('ignora el perfil si %s después de cerrar la pantalla', async (_, answer) => {
+    localStorage.setItem('access_token', 'token-abc');
+    const profile = answer();
+    getProfile.mockReturnValueOnce(profile);
+
+    render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>
+    ).unmount();
+    await act(() => profile.catch(() => {}));
+
+    expect(localStorage.getItem('user')).toBeNull();
+  });
 });

@@ -86,4 +86,79 @@ describe('AuthPage y versión visible para la demo', () => {
     await screen.findByText('Por favor ingresa tu nombre completo');
     expect(register).not.toHaveBeenCalled();
   });
+
+  const openPage = () => {
+    render(
+      <MemoryRouter>
+        <AuthPage />
+      </MemoryRouter>
+    );
+  };
+
+  const fillAccount = () => {
+    fireEvent.change(screen.getByPlaceholderText('laura@ejemplo.com'), {
+      target: { value: 'laura@mail.com' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Mínimo 8 caracteres'), {
+      target: { value: '12345678' },
+    });
+  };
+
+  it('registra una cuenta nueva y entra a la aplicación', async () => {
+    register.mockResolvedValueOnce({ id: 1, name: 'Laura' });
+    openPage();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+    fireEvent.change(screen.getByPlaceholderText('Laura Álvarez'), { target: { value: 'Laura' } });
+    fillAccount();
+    fireEvent.click(screen.getByRole('button', { name: 'Registrarme' }));
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/movimientos'));
+    expect(register).toHaveBeenCalledWith('Laura', 'laura@mail.com', '12345678');
+  });
+
+  it.each([
+    ['el correo', { response: { data: { email: ['Ya existe'] } } }, 'Email: Ya existe'],
+    ['la contraseña', { response: { data: { password: ['Muy corta'] } } }, 'Contraseña: Muy corta'],
+    ['otro dato', { response: { data: {} } }, 'Credenciales inválidas o datos incorrectos'],
+    ['la conexión', {}, 'Error de conexión con el servidor'],
+  ])('explica el error cuando falla %s', async (_, error, message) => {
+    login.mockRejectedValueOnce(error);
+    openPage();
+    fillAccount();
+    fireEvent.click(screen.getByRole('button', { name: 'Ingresar a mi cuenta' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('borra el error al corregir los datos o cambiar de pestaña', async () => {
+    login.mockRejectedValue({});
+    openPage();
+    const submit = async () => {
+      fillAccount();
+      fireEvent.click(screen.getByRole('button', { name: 'Ingresar a mi cuenta' }));
+      await screen.findByText('Error de conexión con el servidor');
+    };
+
+    await submit();
+    fireEvent.change(screen.getByPlaceholderText('laura@ejemplo.com'), {
+      target: { value: 'otra@mail.com' },
+    });
+    expect(screen.queryByText('Error de conexión con el servidor')).not.toBeInTheDocument();
+
+    await submit();
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
+    expect(screen.queryByText('Error de conexión con el servidor')).not.toBeInTheDocument();
+  });
+
+  it('muestra y oculta la contraseña', () => {
+    openPage();
+    const password = screen.getByPlaceholderText('Mínimo 8 caracteres');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar contraseña' }));
+    expect(password).toHaveAttribute('type', 'text');
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar contraseña' }));
+    expect(password).toHaveAttribute('type', 'password');
+  });
 });

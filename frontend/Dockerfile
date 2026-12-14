@@ -5,7 +5,8 @@ WORKDIR /app
 
 # Copiar manifiestos e instalar dependencias de forma determinista
 COPY package*.json ./
-RUN npm ci
+# (sin ejecutar los scripts de instalación de los paquetes)
+RUN npm ci --ignore-scripts
 
 # Copiar el código fuente
 COPY . .
@@ -29,6 +30,14 @@ LABEL org.opencontainers.image.version="${APP_VERSION}"
 # Copiar plantilla de Nginx y el build generado
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=builder /app/dist /usr/share/nginx/html
+
+# Ejecutar Nginx sin root: puede abrir el puerto 80 y escribir solo donde lo necesita
+RUN apk add --no-cache libcap \
+    && setcap cap_net_bind_service=+ep /usr/sbin/nginx \
+    && touch /run/nginx.pid \
+    && chown -R nginx:nginx /etc/nginx/conf.d /var/cache/nginx /run/nginx.pid
+
+USER nginx
 
 EXPOSE 80
 

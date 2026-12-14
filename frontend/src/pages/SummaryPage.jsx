@@ -105,9 +105,7 @@ const normalizeCategories = (categories) => {
       ...category,
       percentage: Number.isFinite(category.percentage)
         ? category.percentage
-        : total > 0
-          ? (category.total / total) * 100
-          : 0,
+        : (category.total / total) * 100,
     }))
     .sort((a, b) => b.total - a.total);
 };

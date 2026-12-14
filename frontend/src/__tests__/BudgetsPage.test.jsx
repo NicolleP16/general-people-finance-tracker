@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BudgetsPage from '../pages/BudgetsPage';
 import { createBudget, deleteBudget, updateBudget } from '../services/budgetsService';
@@ -135,5 +135,31 @@ describe('Presupuestos (HU-05 y HU-06)', () => {
     getBudgetStatus.mockRejectedValueOnce(new Error('Network error'));
     fireEvent.change(screen.getByLabelText('Mes'), { target: { value: '2026-09' } });
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar');
+  });
+
+  it.each([
+    ['responde', () => Promise.resolve([])],
+    ['falla', () => Promise.reject(new Error('Network error'))],
+  ])('ignora los datos si la API %s después de salir de la página', async (_, answer) => {
+    const pending = answer();
+    getBudgetStatus.mockReturnValueOnce(pending);
+
+    const { container, unmount } = render(<BudgetsPage />);
+    unmount();
+    await act(() => pending.catch(() => {}));
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('abre y cierra el menú lateral', async () => {
+    const { container } = render(<BudgetsPage />);
+    await screen.findAllByTestId('budget-row');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
+    const backdrop = container.querySelector('.fixed.inset-0');
+    expect(backdrop).toBeInTheDocument();
+
+    fireEvent.click(backdrop);
+    expect(container.querySelector('.fixed.inset-0')).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TransactionModal from '../components/TransactionModal';
 import CategoriesPage from '../pages/CategoriesPage';
@@ -117,5 +117,19 @@ describe('Categorías (HU-09)', () => {
 
     expect(screen.queryByRole('option', { name: 'Alimentación' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Crear una' })).toHaveAttribute('href', '/categorias');
+  });
+
+  it.each([
+    ['responde', () => Promise.resolve([])],
+    ['falla', () => Promise.reject(new Error('Network error'))],
+  ])('ignora los datos si la API %s después de salir de la página', async (_, answer) => {
+    const pending = answer();
+    getCategories.mockReturnValueOnce(pending);
+
+    const { container, unmount } = render(<CategoriesPage />);
+    unmount();
+    await act(() => pending.catch(() => {}));
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

@@ -91,4 +91,46 @@ describe('Pruebas unitarias de Movimientos - Nicolle Paz (HU-02 / Vitest)', () =
     fireEvent.click(cancelBtn);
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
+
+  it('no guarda un formulario incompleto', () => {
+    const handleSave = vi.fn();
+    const { container } = render(
+      <TransactionModal onClose={() => {}} onSave={handleSave} categories={mockCategories} />
+    );
+
+    fireEvent.submit(container.querySelector('form'));
+
+    expect(handleSave).not.toHaveBeenCalled();
+  });
+
+  it('cambia la fecha y limpia la categoría al volver a Gasto', () => {
+    const handleSave = vi.fn();
+    const { container } = render(
+      <TransactionModal onClose={() => {}} onSave={handleSave} categories={mockCategories} />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ingreso' }));
+    fireEvent.change(screen.getByLabelText('Categoría'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gasto' }));
+    expect(screen.getByLabelText('Categoría')).toHaveValue('');
+
+    fireEvent.change(screen.getByLabelText('Categoría'), { target: { value: '1' } });
+    fireEvent.change(screen.getByPlaceholderText('0.00'), { target: { value: '10' } });
+    fireEvent.change(container.querySelector('input[type="date"]'), {
+      target: { value: '2026-10-01' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(handleSave).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'expense', category: '1', transaction_date: '2026-10-01' })
+    );
+  });
+
+  it('no muestra nada cuando está cerrado', () => {
+    const { container } = render(
+      <TransactionModal isOpen={false} onClose={() => {}} onSave={() => {}} />
+    );
+
+    expect(container).toBeEmptyDOMElement();
+  });
 });

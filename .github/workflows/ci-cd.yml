@@ -39,7 +39,7 @@ jobs:
       - name: Run Pytest with Coverage
         run: |
           cd backend
-          pytest --cov=finances --cov-report=xml --cov-report=term
+          pytest --cov=. --cov-report=xml --cov-report=term
 
       # --- Frontend Testing (Vitest) ---
       - name: Set up Node.js 20

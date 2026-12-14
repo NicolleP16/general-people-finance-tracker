@@ -48,6 +48,11 @@ class TransactionSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("El monto debe ser mayor que cero")
         return value
 
+    def validate_category(self, value):
+        if value.user_id != self.context['request'].user.id:
+            raise serializers.ValidationError('Elige una de tus categorías')
+        return value
+
     def validate_transaction_date(self, value):
         if value > date.today():
             raise serializers.ValidationError("Fecha no válida")
@@ -59,8 +64,9 @@ class TransactionSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, data):
-        category = data.get('category')
-        tx_type = data.get('type')
+        # Al editar un solo campo, el otro es el que ya estaba guardado.
+        category = data.get('category', getattr(self.instance, 'category', None))
+        tx_type = data.get('type', getattr(self.instance, 'type', None))
         if category and tx_type and category.type != tx_type:
             raise serializers.ValidationError({
                 "category": f"La categoría debe ser de tipo '{tx_type}'."

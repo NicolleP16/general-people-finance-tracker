@@ -1,5 +1,8 @@
-from rest_framework import serializers
 from django.contrib.auth import get_user_model
+from django.db import transaction
+from rest_framework import serializers
+
+from finances.services.categories import create_default_categories
 
 User = get_user_model()
 
@@ -16,9 +19,12 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = ('id', 'name', 'email', 'password')
 
+    @transaction.atomic
     def create(self, validated_data):
-        return User.objects.create_user(
+        user = User.objects.create_user(
             email=validated_data['email'],
             name=validated_data['name'],
             password=validated_data['password']
         )
+        create_default_categories(user)
+        return user
