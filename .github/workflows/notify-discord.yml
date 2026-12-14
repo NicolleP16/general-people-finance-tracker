@@ -1,0 +1,29 @@
+name: Notify Discord
+
+on:
+  workflow_run:
+    workflows: ["Continuous Integration & Container Registry"]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send pipeline result
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RESULT: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          : "${DISCORD_WEBHOOK_URL:?Configure the DISCORD_WEBHOOK_URL repository secret}"
+          payload=$(jq -n --arg text "Pipeline on main: ${RESULT} · ${SHA:0:7} · ${RUN_URL}" \
+            '{content: $text, allowed_mentions: {parse: []}}')
+          curl --silent --show-error --fail --output /dev/null \
+            --max-time 15 --retry 2 \
+            --header 'Content-Type: application/json' \
+            --data "$payload" "$DISCORD_WEBHOOK_URL"
