@@ -24,6 +24,8 @@ The tests use a temporary PostgreSQL database that disappears with `down`. They 
 | `E2E_PORT` | Port of the application, for Compose | `8090` |
 | `E2E_BASE_URL` | Address that the tests open. Change it if you change the port | `http://localhost:8090` |
 
+`requirements.txt` locks every package with its hash. To update one, change `requirements.in` and run the command at the top of `requirements.txt`.
+
 When a test fails, its screenshot is saved in `e2e/screenshots/`.
 
 ## What they cover

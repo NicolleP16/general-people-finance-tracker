@@ -85,7 +85,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install E2E dependencies
-        run: pip install -r e2e/requirements.txt
+        run: pip install --only-binary :all: --require-hashes -r e2e/requirements.txt
 
       - name: Start the app with Docker Compose
         run: docker compose up --detach --build --wait --wait-timeout 180
