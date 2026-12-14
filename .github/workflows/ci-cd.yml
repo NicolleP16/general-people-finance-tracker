@@ -65,11 +65,52 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   # ========================================================
-  # JOB 2: build (Publicar imágenes en GitHub Container Registry - GHCR)
+  # JOB 2: e2e (Selenium contra la app completa, con una base de datos temporal)
+  # ========================================================
+  e2e:
+    name: E2E Tests (Selenium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: gpft-e2e
+      COMPOSE_FILE: docker-compose.yml:e2e/docker-compose.e2e.yml
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install E2E dependencies
+        run: pip install -r e2e/requirements.txt
+
+      - name: Start the app with Docker Compose
+        run: docker compose up --detach --build --wait --wait-timeout 180
+
+      - name: Run Selenium tests
+        run: pytest e2e
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs --tail=200
+
+      - name: Upload screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: e2e/screenshots/
+          if-no-files-found: ignore
+
+  # ========================================================
+  # JOB 3: build (Publicar imágenes en GitHub Container Registry - GHCR)
   # ========================================================
   build:
     name: Build & Push to GHCR
-    needs: test-and-analyze # Solo construye si los tests y SonarCloud están en verde
+    needs: [test-and-analyze, e2e] # Solo publica si los tests, SonarCloud y las pruebas E2E están en verde
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 

@@ -35,5 +35,8 @@ Thumbs.db
 # Logs
 *.log
 
+# E2E tests
+e2e/screenshots/
+
 # Docker
 *.pid
