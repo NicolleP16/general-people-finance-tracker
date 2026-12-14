@@ -20,6 +20,7 @@ Web application for managing personal finances.
 - `frontend/`: user interface.
 - `infrastructure/`: infrastructure configuration.
 - `docs/`: technical documentation.
+- `e2e/`: end-to-end tests with Selenium. See [how to run them](e2e/README.md).
 - `.github/workflows/`: automation pipelines.
 
 ## MVP features
@@ -96,7 +97,7 @@ Our goal is to take a reviewed code change from GitHub to a running application 
 ```mermaid
 flowchart LR
     Jira --> PR[GitHub pull request]
-    PR --> Checks[pytest + Vitest + SonarCloud]
+    PR --> Checks[pytest + Vitest + SonarCloud + Selenium]
     Checks --> Merge[Merge to main]
     Merge --> CI[Repeat checks]
     CI --> GHCR[Build and publish Docker images]
@@ -105,7 +106,7 @@ flowchart LR
     Merge --> Run[Completed main workflow] --> Discord
 ```
 
-The current [CI workflow](.github/workflows/ci-cd.yml) tests pull requests and publishes frontend and backend images tagged with the commit SHA on successful pushes to `main`. The Kubernetes stage below is the agreed design: this checkout does not yet include `k8s/backend.yaml`, the `deploy` job or `/api/health/`. Once Jeremy adds deployment to the same workflow, its final result will include deployment too.
+The current [CI workflow](.github/workflows/ci-cd.yml) tests pull requests, including the [end-to-end tests](e2e/README.md), and publishes frontend and backend images tagged with the commit SHA on successful pushes to `main`. The Kubernetes stage below is the agreed design: this checkout does not yet include `k8s/backend.yaml`, the `deploy` job or `/api/health/`. Once Jeremy adds deployment to the same workflow, its final result will include deployment too.
 
 ### Why we chose a rolling update
 

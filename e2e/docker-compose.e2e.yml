@@ -1,0 +1,52 @@
+# Compose settings for the E2E tests. Use it on top of docker-compose.yml:
+#   docker compose -p gpft-e2e -f docker-compose.yml -f e2e/docker-compose.e2e.yml up
+#
+# The database is temporary. The DB_* values replace the ones in backend/.env,
+# so these tests never connect to the shared Supabase database.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: e2e
+      # No password: the database has no public port and only the backend can reach it.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "e2e"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks:
+      - finance-network
+
+  backend:
+    container_name: !reset null
+    restart: "no"
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    # Test the code inside the image, the same one that is published.
+    volumes: !reset []
+    ports: !reset []
+    environment:
+      DB_NAME: e2e
+      DB_USER: postgres
+      DB_PASSWORD: ""
+      DB_HOST: db
+      DB_PORT: "5432"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/admin/login/')"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  frontend:
+    container_name: !reset null
+    restart: "no"
+    ports: !override
+      - "127.0.0.1:${E2E_PORT:-8090}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
