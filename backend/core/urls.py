@@ -3,10 +3,17 @@
 from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import path, include
+from django.db.utils import OperationalError
+from django.db import connection
 
 def health_check(_request):
     """Devuelve un estado de salud del backend"""
-    return JsonResponse({'status': 'healthy'})
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT 1')
+    except OperationalError:
+        return JsonResponse({'status': 'unhealthy', 'database': 'down'}, status=503)
+    return JsonResponse({'status': 'healthy', 'database': 'up'})
 
 urlpatterns = [
     path('admin/', admin.site.urls),

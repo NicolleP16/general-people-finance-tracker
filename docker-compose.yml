@@ -15,8 +15,8 @@ services:
         required: false
       - path: ./backend/.env
         required: false
-    volumes:
-      - ./backend:/app
+    # volumes:
+    #   - ./backend:/app
     environment:
       - PYTHONUNBUFFERED=1
     networks:
