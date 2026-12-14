@@ -161,3 +161,33 @@ jobs:
           tags: |
             ghcr.io/${{ env.NAME }}-frontend:latest
             ghcr.io/${{ env.NAME }}-frontend:${{ github.sha }}
+
+  # ========================================================
+  # JOB 4: deploy (rolling update en Minikube, en el self-hosted runner)
+  # ========================================================
+  deploy:
+    name: Deploy to Kubernetes
+    needs: build
+    runs-on: self-hosted
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    concurrency: deploy-minikube
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Apply manifests
+        run: |
+          for f in k8s/*.yaml; do
+            sed "s|IMAGE_TAG|${GITHUB_SHA}|g" "$f" | kubectl apply -f -
+          done
+
+      - name: Wait for rolling update
+        run: |
+          kubectl rollout status deployment/backend --timeout=180s
+          kubectl rollout status deployment/frontend --timeout=180s
+
+      - name: Database migrations
+        run: kubectl exec deployment/backend -- python manage.py migrate --noinput
