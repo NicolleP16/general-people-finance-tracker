@@ -112,4 +112,18 @@ describe('Servicios de API usando rutas relativas', () => {
     expect(api.patch).toHaveBeenCalledWith('/finances/transactions/10/', { amount: 65000 });
     expect(api.delete).toHaveBeenCalledWith('/finances/transactions/10/');
   });
+
+  it('transactionsService rechaza IDs inválidos o con traversal antes de llamar a la API', async () => {
+    const invalidIds = ['../admin', '10?admin=true', '10abc', '0', -5, null, undefined, ''];
+
+    for (const invalidId of invalidIds) {
+      await expect(updateTransaction(invalidId, { amount: 1000 })).rejects.toThrow(
+        'ID de transacción inválido'
+      );
+      await expect(deleteTransaction(invalidId)).rejects.toThrow('ID de transacción inválido');
+    }
+
+    expect(api.patch).not.toHaveBeenCalled();
+    expect(api.delete).not.toHaveBeenCalled();
+  });
 });

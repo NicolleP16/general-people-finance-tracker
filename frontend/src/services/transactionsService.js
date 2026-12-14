@@ -22,13 +22,32 @@ export const createTransaction = async (data) => {
   return res.data;
 };
 
+/**
+ * Valida que el identificador de transacción sea un entero positivo para evitar path traversal.
+ */
+const parseTransactionId = (id) => {
+  const normalized = String(id ?? '').trim();
+  if (!/^\d+$/.test(normalized)) {
+    throw new Error('ID de transacción inválido');
+  }
+
+  const numericId = Number.parseInt(normalized, 10);
+  if (!Number.isSafeInteger(numericId) || numericId <= 0) {
+    throw new Error('ID de transacción inválido');
+  }
+
+  return numericId;
+};
+
 export const updateTransaction = async (id, data) => {
-  const res = await api.patch(`/finances/transactions/${id}/`, data);
+  const safeId = parseTransactionId(id);
+  const res = await api.patch(`/finances/transactions/${encodeURIComponent(safeId)}/`, data);
   return res.data;
 };
 
 export const deleteTransaction = async (id) => {
-  await api.delete(`/finances/transactions/${id}/`);
+  const safeId = parseTransactionId(id);
+  await api.delete(`/finances/transactions/${encodeURIComponent(safeId)}/`);
 };
 
 export const getCategories = async () => {
